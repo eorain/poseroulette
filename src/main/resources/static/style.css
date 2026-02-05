@@ -1,0 +1,28 @@
+
+.random_image_block {
+    display: inline-block;
+    padding: 5px;
+}
+
+.random_image img {
+    max-width:250px;
+    max-height:250px;
+}
+
+.random_images_previous {
+    display: inline;
+}
+
+.random_images_next {
+     display: inline;
+}
+
+.image_selected_block {
+    display: inline-block;
+    padding: 5px;
+}
+
+.selected_image img {
+    max-width:250px;
+    max-height:250px;
+}

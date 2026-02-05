@@ -1,0 +1,13 @@
+<html>
+<head>
+    <script src="/htmx.min.js"></script>
+    <link rel="stylesheet" type="text/css" href="/style.css">
+    <script src="/fancybox/fancybox.umd.js"></script>
+    <link rel="stylesheet" type="text/css" href="fancybox/fancybox.css">
+</head>
+<body>
+<div>Main</div>
+<div class='random_images' hx-get="/api/images/randomchoice" hx-trigger="load">loading...</div>
+<div class='selected_images' hx-get="/api/images/selected" hx-trigger="load"></div>
+</body>
+</html>
