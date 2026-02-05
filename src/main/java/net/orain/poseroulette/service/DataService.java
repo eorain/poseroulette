@@ -7,6 +7,10 @@ import org.springframework.stereotype.Service;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -123,9 +127,23 @@ public class DataService {
         // note: this is alsao the case when pastRandomChoiceIndex == -1
         ImageRef[] newRandomImagesChoice = new ImageRef[ numberOfRandomImagesLines * numberOfRandomImagesCols ];
         for ( int idxRandomImage = 0; idxRandomImage < numberOfRandomImagesLines * numberOfRandomImagesCols; idxRandomImage++ ) {
-            int randomIndex = random.nextInt( loadedImages.size() );
-            newRandomImagesChoice[ idxRandomImage ] = loadedImages.get( randomIndex );
-            // System.out.println( "idx=" + idxRandomImage + " <-- img_" + randomIndex );
+            for ( int idxAttempt = 0; idxAttempt < 1000; idxAttempt++ ) {
+                int randomIndex = random.nextInt( loadedImages.size() );
+
+                ImageRef randomImageRef = loadedImages.get( randomIndex );
+                if ( randomImageRef.isDeleted ) {
+                    continue;   // do not use this !
+                }
+
+                if (selectedImageRefs.stream()
+                        .anyMatch(sir -> sir.imageRef == randomImageRef )
+                ) {
+                    continue;   // do not offer an already selected image
+                }
+
+                newRandomImagesChoice[ idxRandomImage ] = randomImageRef;
+                break;  // use it !
+            }
         }
 
         RandomChoice newRandomChoice = new RandomChoice( pastRandomChoices.size(), newRandomImagesChoice );
@@ -157,6 +175,16 @@ public class DataService {
         ImageRef selectedImageRef = loadedImages.get( selectedImageIndex );
         selectedImageRefs.add( new SelectedImage( selectedImageRef, false ) );
 
-        // TODO: copy the image in the output directory
+        // copy the image in the output directory
+        Path source = Path.of( selectedImageRef.path() );
+        Path destination = Paths.get( outputDir, String.valueOf( selectedImageRef.loadedImageIndex() ) + ".jpg" );
+
+        try {
+            // Copy file, replacing existing file if it exists
+            Files.copy(source, destination, StandardCopyOption.REPLACE_EXISTING);
+            System.out.println("File copied successfully.");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 }
