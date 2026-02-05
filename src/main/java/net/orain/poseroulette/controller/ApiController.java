@@ -9,6 +9,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+import static org.springframework.web.util.HtmlUtils.htmlEscape;
+
 @RestController
 @RequestMapping( "/api" )
 @RequiredArgsConstructor
@@ -145,7 +147,7 @@ public class ApiController {
                 .append("</div>"); // class= 'selected_image'
 
         sbResult.append("<div class='selected_image_tools'>")
-                .append("<button hx-get='/api/images/deselect/").append(imageIndexInSelection).append("' hx-target='#selected_image_" ).append( imageIndexInSelection ).append( "' hx-swap='outerHTML'>remove</button>")
+                .append("<button hx-get='/api/images/deselect/").append(imageIndexInSelection).append("' hx-target='#selected_image_" ).append( imageIndexInSelection ).append( "' hx-swap='outerHTML' hx-confirm='Sure ?'>remove</button>")
                 .append("</div>"); // class= 'random_image'
 
         sbResult.append("</div>"); // class='image_selected_block'
@@ -155,7 +157,7 @@ public class ApiController {
     }
 
     private String cleanupForHTML(String text) {
-        return text;
+        return htmlEscape( text );
     }
 
     @GetMapping("/images/deselect/{imageIndexInSelection}")
