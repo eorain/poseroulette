@@ -47,25 +47,7 @@ public class ApiController {
             for (int randomImageCol = 0; randomImageCol < dataService.getNumberOfRandomImagesCols(); randomImageCol++) {
                 DataService.ImageRef randomImageRef = randomChoice.imageRefs()[randomImageIndex];
 
-                // String imgPathEncoded = randomImageRef.path().replace("/", "%2F"); // todo : urlencode !
-
-                sbResult.append("<div class='random_image_block'>");
-
-                sbResult.append("<div class='random_image'>")
-                        .append("<img class='random_image_miniature' src='")
-                        .append("/web/image?index=")
-                        .append(randomImageRef.getLoadedImageIndex())
-                        .append("' data-fancybox='random' href='")
-                        .append("/web/image?index=")
-                        .append(randomImageRef.getLoadedImageIndex())
-                        .append("' data-caption='" + cleanupForHTML(randomImageRef.getPath()) + "'>")
-                        .append("</div>"); // class= 'random_image'
-
-                sbResult.append("<div class='random_image_selection'>")
-                        .append("<button hx-get='/api/images/select/").append(randomImageRef.getLoadedImageIndex()).append("' hx-target='.selected_images' hx-swap='afterbegin'>select</button>")
-                        .append("</div>"); // class= 'random_image'
-
-                sbResult.append("</div>"); // class='random_image_block'
+                sbResult.append( buildRandomImageBlock( randomImageRef ));
 
                 randomImageIndex++;
             }
@@ -90,6 +72,66 @@ public class ApiController {
                 """);
 
         sbResult.append("</div>"); // class='random_images_change'
+
+        return sbResult.toString();
+    }
+
+    @GetMapping( "/images/delete/{loadedImageIndex}" )
+    public String deleteImage(
+            @PathVariable int loadedImageIndex
+    ) {
+        DataService.ImageRef deletedImageRef = dataService.deleteImage( loadedImageIndex );
+        if ( deletedImageRef == null ) {
+            return "";
+        }
+        return buildRandomImageBlock( deletedImageRef );
+    }
+
+    @GetMapping( "/images/undelete/{loadedImageIndex}" )
+    public String undeleteImage(
+            @PathVariable int loadedImageIndex
+    ) {
+        DataService.ImageRef undeletedImageRef = dataService.undeleteImage( loadedImageIndex );
+        if ( undeletedImageRef == null ) {
+            return "";
+        }
+        return buildRandomImageBlock( undeletedImageRef );
+    }
+
+    private String buildRandomImageBlock(DataService.ImageRef randomImageRef ) {
+        StringBuffer sbResult = new StringBuffer();
+
+        sbResult.append("<div class='random_image_block' id='random_image_block_" ).append( randomImageRef.getLoadedImageIndex() ).append( "'>");
+
+        sbResult.append("<div class='random_image'>")
+                .append("<img class='random_image_miniature" );
+        if (randomImageRef.isDeleted() ) {
+            sbResult.append( " deleted_image" );
+        }
+        sbResult.append( "' src='")
+                .append("/web/image?index=")
+                .append(randomImageRef.getLoadedImageIndex())
+                .append("' data-fancybox='random' href='")
+                .append("/web/image?index=")
+                .append(randomImageRef.getLoadedImageIndex())
+                .append("' data-caption='" + cleanupForHTML(randomImageRef.getPath()) + "'>")
+                .append("</div>"); // class= 'random_image'
+
+        sbResult.append("<div class='random_image_selection'>");
+        if ( !randomImageRef.isDeleted() ) {
+            sbResult.append("<button hx-get='/api/images/select/").append(randomImageRef.getLoadedImageIndex()).append("' hx-target='.selected_images' hx-swap='afterbegin'>select</button>");
+        }
+        if (dataService.isAdminMode()) {
+            if (randomImageRef.isDeleted()) {
+                sbResult.append("<button hx-get='/api/images/undelete/").append(randomImageRef.getLoadedImageIndex()).append("' hx-target='#random_image_block_").append(randomImageRef.getLoadedImageIndex()).append("' hx-swap='outerHTML'>undelete</button>");
+            }
+            else {
+                sbResult.append("<button hx-get='/api/images/delete/").append(randomImageRef.getLoadedImageIndex()).append("' hx-target='#random_image_block_").append(randomImageRef.getLoadedImageIndex()).append("' hx-swap='outerHTML' hx-confirm='Sure?'>delete</button>");
+            }
+        }
+        sbResult.append("</div>"); // class= 'random_image'
+
+        sbResult.append("</div>"); // class='random_image_block'
 
         return sbResult.toString();
     }

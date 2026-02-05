@@ -24,6 +24,9 @@ public class DataService {
     private Random random;
     private String outputDir;
 
+    @Getter
+    private boolean isAdminMode;
+
     @AllArgsConstructor
     public class ImageRef {
         @Getter
@@ -32,6 +35,7 @@ public class DataService {
         @Getter
         private String path;
 
+        @Getter
         protected boolean isDeleted;
     };
 
@@ -67,8 +71,9 @@ public class DataService {
     List<SelectedImage> selectedImageRefs;
 
     @Async
-    public void init( String baseSetsPath, String setsAsSingleString, String outpuDir ) {
+    public void init( String baseSetsPath, String setsAsSingleString, String outpuDir, String mode ) {
         this.outputDir = outpuDir;
+        this.isAdminMode = mode.equals( "admin" );
         this.random = new Random();
 
         pastRandomChoices = new ArrayList<>();
@@ -190,6 +195,32 @@ public class DataService {
         }
 
         return randomChoice.imageRefs()[ randomImageIndex ];
+    }
+
+    public ImageRef deleteImage( int loadedImageIndex ) {
+        if ( loadedImageIndex < 0 || loadedImageIndex >= loadedImages.size() ) {
+            return null;
+        }
+
+        ImageRef imageRefToDelete = loadedImages.get( loadedImageIndex );
+        imageRefToDelete.isDeleted = true;
+
+        // TODO : move the image
+
+        return imageRefToDelete;
+    }
+
+    public ImageRef undeleteImage( int loadedImageIndex ) {
+        if ( loadedImageIndex < 0 || loadedImageIndex >= loadedImages.size() ) {
+            return null;
+        }
+
+        ImageRef imageRefToUndelete = loadedImages.get( loadedImageIndex );
+        imageRefToUndelete.isDeleted = false;
+
+        // TODO : move the image
+
+        return imageRefToUndelete;
     }
 
     /// ///////////////////////////////////////////////

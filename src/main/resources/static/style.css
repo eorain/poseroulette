@@ -9,6 +9,10 @@
     max-height:250px;
 }
 
+.deleted_image {
+    opacity: 20%;
+}
+
 .random_images_previous {
     display: inline;
 }

@@ -31,10 +31,11 @@ public class WebController {
     public RedirectView init(
             @RequestParam String baseSetsPath,
             @RequestParam( name = "sets") String setsAsSingleString,
-            @RequestParam String outputDir
+            @RequestParam String outputDir,
+            @RequestParam( required = false, defaultValue = "user" ) String mode
             ) {
         log.info( "Init" );
-        dataService.init( baseSetsPath, setsAsSingleString, outputDir ); // TODO : this should be executed in another thread !
+        dataService.init( baseSetsPath, setsAsSingleString, outputDir, mode );
 
         return new RedirectView( "/start.html" );
     }
