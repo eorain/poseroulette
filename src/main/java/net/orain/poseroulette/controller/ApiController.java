@@ -16,133 +16,153 @@ public class ApiController {
 
     private final DataService dataService;
 
-    @GetMapping( "/loadingstatus" )
+    @GetMapping("/loadingstatus")
     String getLoadingStatus() {
         String loadingStatus = dataService.getLoadingStatus();
-        if ( loadingStatus.equals( "done" ) ) {
+        if (loadingStatus.equals("done")) {
             return "<a href='/main.html'>All loaded</a>";
-        }
-        else {
-            return "<div hx-get='/api/loadingstatus' hx-trigger='delay:100ms' hx-target='this' hx-swap='outerHTML'>" + loadingStatus + "</div>";
+        } else {
+            return "<div hx-get='/api/loadingstatus' hx-trigger='load delay:100ms' hx-target='this' hx-swap='outerHTML'>" + loadingStatus + "</div>";
         }
     }
 
-    @GetMapping( "/images/randomchoice" )
+    @GetMapping("/images/randomchoice")
     String getRandomImagesLastOrFirst() {
-        return getRandomImages( -1 );
+        return getRandomImages(-1);
     }
 
-    @GetMapping( "/images/randomchoice/{loadedImageIndex}" )
+    @GetMapping("/images/randomchoice/{loadedImageIndex}")
     String getRandomImages(
-            @PathVariable( name = "loadedImageIndex" ) int randomChoiceIndex
+            @PathVariable(name = "loadedImageIndex") int randomChoiceIndex
     ) {
-        DataService.RandomChoice randomChoice = dataService.getRandomImageRefs( randomChoiceIndex );
+        DataService.RandomChoice randomChoice = dataService.getRandomImageRefs(randomChoiceIndex);
 
         StringBuffer sbResult = new StringBuffer();
 
         int randomImageIndex = 0;
-        for ( int randomImageLine = 0; randomImageLine < dataService.getNumberOfRandomImagesLines(); randomImageLine++ ) {
-            sbResult.append( "<div class='random_images_line'>" );
-            for ( int randomImageCol = 0; randomImageCol < dataService.getNumberOfRandomImagesCols(); randomImageCol++ ) {
+        for (int randomImageLine = 0; randomImageLine < dataService.getNumberOfRandomImagesLines(); randomImageLine++) {
+            sbResult.append("<div class='random_images_line'>");
+            for (int randomImageCol = 0; randomImageCol < dataService.getNumberOfRandomImagesCols(); randomImageCol++) {
                 DataService.ImageRef randomImageRef = randomChoice.imageRefs()[randomImageIndex];
 
-                String imgPathEncoded = randomImageRef.path().replace("/", "%2F"); // todo : urlencode !
+                // String imgPathEncoded = randomImageRef.path().replace("/", "%2F"); // todo : urlencode !
 
-                sbResult.append( "<div class='random_image_block'>" );
+                sbResult.append("<div class='random_image_block'>");
 
-                    sbResult.append( "<div class='random_image'>" )
-                                .append("<img class='random_image_miniature' src='")
-                                .append("/web/image?path=")
-                                .append(imgPathEncoded)
-                                .append("' data-fancybox='random' href='")
-                                .append("/web/image?path=")
-                                .append(imgPathEncoded)
-                                .append("' data-caption='Yo'>")
-                            .append( "</div>" ); // class= 'random_image'
+                sbResult.append("<div class='random_image'>")
+                        .append("<img class='random_image_miniature' src='")
+                        .append("/web/image?index=")
+                        .append(randomImageRef.getLoadedImageIndex())
+                        .append("' data-fancybox='random' href='")
+                        .append("/web/image?index=")
+                        .append(randomImageRef.getLoadedImageIndex())
+                        .append("' data-caption='" + cleanupForHTML(randomImageRef.getPath()) + "'>")
+                        .append("</div>"); // class= 'random_image'
 
-                    sbResult.append( "<div class='random_image_selection'>" )
-                                .append( "<button hx-get='/api/images/select/" ).append( randomChoice.randomChoiceIndex() ).append( "/" ).append( randomImageIndex ).append( "' hx-target='.selected_images' hx-swap='afterbegin'>select</button>" )
-                            .append( "</div>" ); // class= 'random_image'
+                sbResult.append("<div class='random_image_selection'>")
+                        .append("<button hx-get='/api/images/select/").append(randomImageRef.getLoadedImageIndex()).append("' hx-target='.selected_images' hx-swap='afterbegin'>select</button>")
+                        .append("</div>"); // class= 'random_image'
 
-                sbResult.append( "</div>" ); // class='random_image_block'
+                sbResult.append("</div>"); // class='random_image_block'
 
                 randomImageIndex++;
             }
-            sbResult.append( "</div>" );    // class = 'random_images_line'
+            sbResult.append("</div>");    // class = 'random_images_line'
         }
 
-        sbResult.append( "<div class='random_images_change'>" );
-        if ( randomChoice.randomChoiceIndex() > 0 ) {
-            sbResult.append( "<button hx-get='/api/images/randomchoice/" ).append( randomChoice.randomChoiceIndex() - 1 ).append( "' hx-target='.random_images'>previous</button>" );
-        }
-        else {
-            sbResult.append( "<button disabled>previous</button>" );
+        sbResult.append("<div class='random_images_change'>");
+        if (randomChoice.randomChoiceIndex() > 0) {
+            sbResult.append("<button hx-get='/api/images/randomchoice/").append(randomChoice.randomChoiceIndex() - 1).append("' hx-target='.random_images'>previous</button>");
+        } else {
+            sbResult.append("<button disabled>previous</button>");
         }
 
-        sbResult.append( "<button hx-get='/api/images/randomchoice/" ).append( randomChoice.randomChoiceIndex() + 1 ).append( "' hx-target='.random_images'>next</button>" );
+        sbResult.append("<button hx-get='/api/images/randomchoice/").append(randomChoice.randomChoiceIndex() + 1).append("' hx-target='.random_images'>next</button>");
 
         sbResult.append("""
-                        <script>
-                             Fancybox.bind('[data-fancybox="random"]', {
-                               // Your custom options
-                             });
-                        </script>
-                        """);
+                <script>
+                     Fancybox.bind('[data-fancybox="random"]', {
+                       // Your custom options
+                     });
+                </script>
+                """);
 
-        sbResult.append( "</div>" ); // class='random_images_change'
+        sbResult.append("</div>"); // class='random_images_change'
 
         return sbResult.toString();
     }
 
-    @GetMapping( "/images/select/{choiceIndex}/{imageIndex}" )
+    @GetMapping("/images/select/{loadedImageIndex}")
     public String selectImage(
-            @PathVariable( name = "choiceIndex" ) int randomChoiceIndex,
-            @PathVariable( name = "imageIndex" ) int randomImageIndex
+            @PathVariable int loadedImageIndex
     ) {
-        DataService.ImageRef selectedImageRef = dataService.getImageInChoice( randomChoiceIndex, randomImageIndex );
-        if( selectedImageRef == null ) {
+        DataService.ImageRef selectedImageRef = dataService.getLoadedImageRef(loadedImageIndex);
+        if (selectedImageRef == null) {
             return "";
         }
 
-        dataService.selectImage( selectedImageRef.loadedImageIndex() );
+        int imageIndexInSelection = dataService.selectImage(loadedImageIndex);
 
-        return buildSelectedImageBlock( selectedImageRef );
+        return buildSelectedImageBlock(selectedImageRef, imageIndexInSelection);
     }
 
-    @GetMapping( "/images/selected" )
-    public String getSelectedImages( ) {
+    @GetMapping("/images/selected")
+    public String getSelectedImages() {
         List<DataService.SelectedImage> selectedImages = dataService.getSelectedImageRefs();
 
         StringBuffer sbResult = new StringBuffer();
 
-        for ( int selectedImageIndex = selectedImages.size() - 1; selectedImageIndex >= 0; selectedImageIndex-- ) {
-            DataService.SelectedImage selectedImage = selectedImages.get( selectedImageIndex );
-            if ( !selectedImage.isDeleted() )
-                sbResult.append( buildSelectedImageBlock( selectedImage.imageRef() ) );
+        for (int imageIndexInSelection = selectedImages.size() - 1; imageIndexInSelection >= 0; imageIndexInSelection--) {
+            DataService.SelectedImage selectedImage = selectedImages.get(imageIndexInSelection);
+            if (!selectedImage.isDeleted())
+                sbResult.append(buildSelectedImageBlock(selectedImage.getImageRef(), imageIndexInSelection));
         }
+
+        sbResult.append("""
+                <script>
+                     Fancybox.bind('[data-fancybox="selected"]', {
+                       // Your custom options
+                     });
+                </script>
+                """);
+
         return sbResult.toString();
     }
 
-    private String buildSelectedImageBlock( DataService.ImageRef selectedImageRef ) {
+    private String buildSelectedImageBlock(DataService.ImageRef selectedImageRef, int imageIndexInSelection) {
         StringBuffer sbResult = new StringBuffer();
 
-        String imgPathEncoded = selectedImageRef.path().replace("/", "%2F"); // todo : urlencode !
+        sbResult.append("<div class='selected_image_block' id='selected_image_" ).append( imageIndexInSelection ).append( "'>");
 
-        sbResult.append( "<div class='image_selected_block'>" );
-
-        sbResult.append( "<div class='selected_image'>" )
+        sbResult.append("<div class='selected_image'>")
                 .append("<img class='selected_image_miniature' src='")
-                .append("/web/image?path=")
-                .append(imgPathEncoded)
+                .append("/web/image?index=")
+                .append(selectedImageRef.getLoadedImageIndex())
                 .append("' data-fancybox='selected' href='")
-                .append("/web/image?path=")
-                .append(imgPathEncoded)
-                .append("' data-caption='Yo sel'>")
-                .append( "</div>" ); // class= 'selected_image'
+                .append("/web/image?index=")
+                .append(selectedImageRef.getLoadedImageIndex())
+                .append("' data-caption='[sel] " + cleanupForHTML(selectedImageRef.getPath()) + "'>")
+                .append("</div>"); // class= 'selected_image'
 
-        sbResult.append( "</div>" ); // class='image_selected_block'
+        sbResult.append("<div class='selected_image_tools'>")
+                .append("<button hx-get='/api/images/deselect/").append(imageIndexInSelection).append("' hx-target='#selected_image_" ).append( imageIndexInSelection ).append( "' hx-swap='outerHTML'>remove</button>")
+                .append("</div>"); // class= 'random_image'
+
+        sbResult.append("</div>"); // class='image_selected_block'
 
         return sbResult.toString();
 
+    }
+
+    private String cleanupForHTML(String text) {
+        return text;
+    }
+
+    @GetMapping("/images/deselect/{imageIndexInSelection}")
+    public String deselectImage(
+            @PathVariable int imageIndexInSelection
+    ) {
+        dataService.deselectImage( imageIndexInSelection );
+        return "";
     }
 }

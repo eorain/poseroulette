@@ -1,8 +1,10 @@
 package net.orain.poseroulette.service;
 
+import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FilenameUtils;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
@@ -22,11 +24,16 @@ public class DataService {
     private Random random;
     private String outputDir;
 
-    public record ImageRef(
-            int loadedImageIndex,
-            String path,
-            boolean isDeleted
-    ) {}
+    @AllArgsConstructor
+    public class ImageRef {
+        @Getter
+        private int loadedImageIndex;
+
+        @Getter
+        private String path;
+
+        protected boolean isDeleted;
+    };
 
     private List<ImageRef> loadedImages;
 
@@ -47,14 +54,19 @@ public class DataService {
 
     private List<RandomChoice> pastRandomChoices;
 
-    public record SelectedImage(
-            ImageRef imageRef,
-            boolean isDeleted
-    ) {}
+    @AllArgsConstructor
+    public class SelectedImage {
+        @Getter
+        private ImageRef imageRef;
+
+        @Getter
+        protected boolean isDeleted;
+    };
 
     @Getter
     List<SelectedImage> selectedImageRefs;
 
+    @Async
     public void init( String baseSetsPath, String setsAsSingleString, String outpuDir ) {
         this.outputDir = outpuDir;
         this.random = new Random();
@@ -76,6 +88,11 @@ public class DataService {
     private void loadSet( String baseSetsPath, String set ) {
         log.info( "loading images from {}", set );
         File fDir = new File( baseSetsPath, set );
+
+        if ( !fDir.exists() ) {
+            System.out.println( "---> directory does not exist" );
+            return;
+        }
 
         for ( File f : fDir.listFiles() ) {
             try {
@@ -103,6 +120,10 @@ public class DataService {
                     log.info( message );
                     loadingStatus = message;
                 }
+
+                if ( numberOfLoadedImages > 1000 ) {    // for debugging
+                    break;
+                }
             }
             catch( IOException ex ) {
                 // nothing to do... simply continue the loop
@@ -112,6 +133,12 @@ public class DataService {
 
     /////////////////////////////////////////////////////////////////
 
+    public ImageRef getLoadedImageRef( int loadedImageIndex ) {
+        if ( loadedImageIndex < 0 || loadedImageIndex > loadedImages.size() )
+            return null;
+
+        return loadedImages.get( loadedImageIndex );
+    }
 
     public RandomChoice getRandomImageRefs( int pastRandomChoiceIndex ) {
         // requesting a past random choice ?
@@ -167,23 +194,41 @@ public class DataService {
 
     /// ///////////////////////////////////////////////
 
-    public void selectImage( int selectedImageIndex ) {
+    public int selectImage( int selectedImageIndex ) {
         if ( selectedImageIndex < 0 ||  selectedImageIndex >= loadedImages.size() ) {
-            return;
+            return -1;
         }
 
         ImageRef selectedImageRef = loadedImages.get( selectedImageIndex );
         selectedImageRefs.add( new SelectedImage( selectedImageRef, false ) );
 
         // copy the image in the output directory
-        Path source = Path.of( selectedImageRef.path() );
-        Path destination = Paths.get( outputDir, String.valueOf( selectedImageRef.loadedImageIndex() ) + ".jpg" );
+        Path source = Path.of( selectedImageRef.getPath() );
+        Path destination = Paths.get( outputDir, String.valueOf( selectedImageRef.getLoadedImageIndex() ) + ".jpg" );
 
         try {
             // Copy file, replacing existing file if it exists
             Files.copy(source, destination, StandardCopyOption.REPLACE_EXISTING);
             System.out.println("File copied successfully.");
         } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        return selectedImageRefs.size() - 1;    // index of the selected image
+    }
+
+    public void deselectImage( int imageIndexInSelection ) {
+        if ( imageIndexInSelection < 0 || imageIndexInSelection >= selectedImageRefs.size() )
+            return;
+
+        SelectedImage selectedImageToDeselect = selectedImageRefs.get( imageIndexInSelection );
+        selectedImageToDeselect.isDeleted = true;
+
+        Path destination = Paths.get( outputDir, String.valueOf( selectedImageToDeselect.getImageRef().getLoadedImageIndex() ) + ".jpg" );
+        try {
+            Files.delete( destination );
+        }
+        catch (IOException e) {
             e.printStackTrace();
         }
     }

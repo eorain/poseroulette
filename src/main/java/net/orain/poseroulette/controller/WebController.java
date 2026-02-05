@@ -43,8 +43,8 @@ public class WebController {
             value = "/image",
             produces = MediaType.IMAGE_JPEG_VALUE
     )
-    public @ResponseBody byte[] getImage( @RequestParam String path ) throws IOException {
-        InputStream in = new FileInputStream( path );
+    public @ResponseBody byte[] getImage( @RequestParam int index ) throws IOException {
+        InputStream in = new FileInputStream( dataService.getLoadedImageRef( index ).getPath() );
         return IOUtils.toByteArray(in);
     }
 }

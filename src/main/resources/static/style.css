@@ -17,12 +17,12 @@
      display: inline;
 }
 
-.image_selected_block {
+.selected_image_block {
     display: inline-block;
     padding: 5px;
 }
 
 .selected_image img {
-    max-width:250px;
-    max-height:250px;
+    max-width:200px;
+    max-height:200px;
 }

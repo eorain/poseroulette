@@ -3,7 +3,7 @@
     <script src="/htmx.min.js"></script>
 </head>
 <body>
-<div hx-get="/api/loadingstatus" hx-trigger="load" hx-target="this" hx-swap="outerHTML">Loading ...</div>
+<div hx-get="/api/loadingstatus" hx-trigger="load delay:100ms" hx-target="this" hx-swap="outerHTML">Loading ...</div>
 <!-- <div><a href="main.html">Main</a></div> -->
 </body>
 </html>
