@@ -3,7 +3,6 @@ package net.orain.poseroulette.controller;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.orain.poseroulette.service.DataService;
-import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.IOUtils;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
@@ -26,7 +25,7 @@ public class WebController {
     @GetMapping( "/test" )
     public String test( ) {
         Date now = new Date();
-        return "test " + now.toString();
+        return "test " + now;
     }
 
     @GetMapping( "/init" )
@@ -55,12 +54,8 @@ public class WebController {
                 path = path.substring( 0, posLastSeparator + 1 ) + "del" + path.substring( posLastSeparator );
             }
         }
-        InputStream in = new FileInputStream( path );
-        try {
+        try (InputStream in = new FileInputStream(path)) {
             return IOUtils.toByteArray(in);
-        }
-        finally {
-            in.close();
         }
     }
 }

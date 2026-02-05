@@ -29,7 +29,7 @@ public class DataService {
     private boolean isAdminMode;
 
     @AllArgsConstructor
-    public class ImageRef {
+    public static class ImageRef {
         @Getter
         private int loadedImageIndex;
 
@@ -38,7 +38,7 @@ public class DataService {
 
         @Getter
         protected boolean isDeleted;
-    };
+    }
 
     private List<ImageRef> loadedImages;
 
@@ -48,9 +48,9 @@ public class DataService {
     ) {}
 
     @Getter
-    private int numberOfRandomImagesCols = 5;
+    private final int numberOfRandomImagesCols = 5;
     @Getter
-    private int numberOfRandomImagesLines = 2;
+    private final int numberOfRandomImagesLines = 2;
 
 
     @Getter
@@ -60,13 +60,13 @@ public class DataService {
     private List<RandomChoice> pastRandomChoices;
 
     @AllArgsConstructor
-    public class SelectedImage {
+    public static class SelectedImage {
         @Getter
         private ImageRef imageRef;
 
         @Getter
         protected boolean isDeleted;
-    };
+    }
 
     @Getter
     List<SelectedImage> selectedImageRefs;
