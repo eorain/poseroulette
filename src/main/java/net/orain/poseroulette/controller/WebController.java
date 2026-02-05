@@ -3,11 +3,13 @@ package net.orain.poseroulette.controller;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.orain.poseroulette.service.DataService;
+import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.IOUtils;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.view.RedirectView;
 
+import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -45,7 +47,20 @@ public class WebController {
             produces = MediaType.IMAGE_JPEG_VALUE
     )
     public @ResponseBody byte[] getImage( @RequestParam int index ) throws IOException {
-        InputStream in = new FileInputStream( dataService.getLoadedImageRef( index ).getPath() );
-        return IOUtils.toByteArray(in);
+        DataService.ImageRef imageRef = dataService.getLoadedImageRef( index );
+        String path = imageRef.getPath();
+        if (imageRef.isDeleted()) {
+            int posLastSeparator = path.lastIndexOf( File.separator );
+            if ( posLastSeparator > -1 ) {
+                path = path.substring( 0, posLastSeparator + 1 ) + "del" + path.substring( posLastSeparator );
+            }
+        }
+        InputStream in = new FileInputStream( path );
+        try {
+            return IOUtils.toByteArray(in);
+        }
+        finally {
+            in.close();
+        }
     }
 }

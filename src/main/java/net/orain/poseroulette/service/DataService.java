@@ -3,6 +3,7 @@ package net.orain.poseroulette.service;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.FilenameUtils;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
@@ -205,7 +206,17 @@ public class DataService {
         ImageRef imageRefToDelete = loadedImages.get( loadedImageIndex );
         imageRefToDelete.isDeleted = true;
 
-        // TODO : move the image
+        // move the image to the del sub-directory
+        try {
+
+            File sourceFile = new File(imageRefToDelete.getPath());
+            File sourceParentFile = sourceFile.getParentFile();
+            File targetDirectory = new File(sourceParentFile.getCanonicalPath() + "/del");
+
+            FileUtils.moveFileToDirectory( sourceFile, targetDirectory, false );
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
 
         return imageRefToDelete;
     }
@@ -218,7 +229,18 @@ public class DataService {
         ImageRef imageRefToUndelete = loadedImages.get( loadedImageIndex );
         imageRefToUndelete.isDeleted = false;
 
-        // TODO : move the image
+        // move the image from the del sub-directory
+        try {
+            String deletedPath = imageRefToUndelete.getPath();
+            int posLastSeparator = deletedPath.lastIndexOf( File.separator );
+            if ( posLastSeparator > -1 ) {
+                deletedPath = deletedPath.substring( 0, posLastSeparator + 1 ) + "del" + deletedPath.substring( posLastSeparator );
+            }
+
+            FileUtils.moveFile( new File( deletedPath ), new File( imageRefToUndelete.getPath() ) );
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
 
         return imageRefToUndelete;
     }
